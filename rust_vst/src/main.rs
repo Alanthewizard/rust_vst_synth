@@ -8,6 +8,7 @@ use std::sync::Arc;
 
 /// This is the main function that is the entry point when we launch the
 /// binary, either directly or with `cargo run`.
+
 fn main() {
     // Change the `create_sine_440` function to any of the functions
     // that create a `Box<dyn AudioUnit>` below, to change the
