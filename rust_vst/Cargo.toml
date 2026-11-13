@@ -7,3 +7,4 @@ edition = "2024"
 nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git" }
 nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git" }
 fundsp = "0.23"
+cpal = "0.18.2"
