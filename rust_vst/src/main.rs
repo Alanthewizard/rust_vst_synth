@@ -1,10 +1,7 @@
 use cpal::traits::{DeviceTrait, HostTrait, StreamTrait};
 use cpal::{Device, FromSample, SampleFormat, SizedSample, StreamConfig};
-use fundsp::prelude::{
-    hammond_hz, multipass, reverb_stereo, sine, sine_hz, soft_saw_hz, square_hz,
-};
 use fundsp::prelude::AudioUnit;
-use std::sync::Arc;
+use rust_vst::create_c_major;
 
 /// This is the main function that is the entry point when we launch the
 /// binary, either directly or with `cargo run`.
@@ -102,56 +99,3 @@ fn write_data<T: SizedSample + FromSample<f64>>(
     }
 }
 
-// ------------------------------------------------------------------
-// You can use any of the functions in this section to make the audio
-// graph. Just replace the function call in `main` at the top.
-
-/// Simple sine wave at 440 Hz which is standard tuning for A4
-fn create_sine_440() -> Box<dyn AudioUnit> {
-    let synth = sine_hz::<f32>(440.0);
-    Box::new(synth)
-}
-
-/// C major chord created by summing waves! Sine by default, but try uncommenting
-/// the other wave types.
-fn create_c_major() -> Box<dyn AudioUnit> {
-    let synth = sine_hz::<f32>(261.6) + sine_hz::<f32>(329.628) + sine_hz::<f32>(391.995);
-    // let synth = square_hz::<f32>(261.6) + square_hz::<f32>(329.628) + square_hz::<f32>(391.995);
-    // let synth = soft_saw_hz::<f32>(261.6) + soft_saw_hz::<f32>(329.628) + soft_saw_hz::<f32>(391.995);
-    // let synth = hammond_hz::<f32>(261.6) + hammond_hz::<f32>(329.628) + hammond_hz::<f32>(391.995);
-
-    Box::new(synth)
-}
-
-// /// Load and play a sample
-// fn create_sample() -> Box<dyn AudioUnit> {
-//     let wave =
-//         Arc::new(Wave64::load("samples/closed_high_hat.wav").expect("Could not find sample file."));
-//     let left = wave64(&wave, 0, None);
-//     let right = wave64(&wave, 1, None);
-//     let synth = left | right;
-
-//     Box::new(synth)
-// }
-
-// /// Load and play a sample, but this time we add reverb
-// fn create_sample_with_reverb() -> Box<dyn AudioUnit> {
-//     let wave =
-//         Arc::new(Wave64::load("samples/closed_high_hat.wav").expect("Could not find sample file."));
-//     let left = wave64(&wave, 0, None);
-//     let right = wave64(&wave, 1, None);
-//     let synth = (left | right) >> (multipass() & (0.2 * reverb_stereo(10.0, 3.0)));
-
-//     Box::new(synth)
-// }
-
-// // Simple FM synthesiser taken from the FunDSP docs
-// fn create_simple_fm() -> Box<dyn AudioUnit> {
-//     // Frequency
-//     let f = 440.0;
-//     // Modulation index
-//     let m = 5.0;
-//     let synth = (sine_hz(f) * f * m + f) >> sine();
-
-//     Box::new(synth)
-// }
