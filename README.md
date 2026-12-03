@@ -2,6 +2,8 @@
 
 Rust VST Synth
 
+See [RUN.md](RUN.md) to build the macOS VST3 instrument or run the sine-wave WAV example.
+
 ## Group Members
 
 | Name | NetID |
@@ -51,6 +53,7 @@ We will first create a working audio plugin with basic sound generation which wo
 - Managing the scope of the project
 ## References
 - nih-plug - Rust audio plugin framework
+- [NIH-plug sine example](https://github.com/robbert-vdh/nih-plug/blob/de421011/plugins/examples/sine/src/lib.rs) - Reference for MIDI events and smoothing note volume
 - Fundsp - Rust audio DSP library
 - egui - Immediate mode GUI library for Rust
 - The Rust Programming Language
