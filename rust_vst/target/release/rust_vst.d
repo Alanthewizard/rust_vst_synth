@@ -1,1 +1,0 @@
-/home/alanz/Documents/cs128/cs128honors/Final\ project/rust_vst_synth/rust_vst/target/release/rust_vst: /home/alanz/Documents/cs128/cs128honors/Final\ project/rust_vst_synth/rust_vst/src/lib.rs /home/alanz/Documents/cs128/cs128honors/Final\ project/rust_vst_synth/rust_vst/src/main.rs

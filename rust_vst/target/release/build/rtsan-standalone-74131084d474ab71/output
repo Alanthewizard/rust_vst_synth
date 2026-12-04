@@ -1,4 +1,0 @@
-cargo::rustc-check-cfg=cfg(rtsan_enabled)
-cargo::rustc-check-cfg=cfg(rtsan_supported)
-cargo:rerun-if-env-changed=RTSAN_ENABLE
-cargo:rustc-cfg=rtsan_supported

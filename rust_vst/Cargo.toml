@@ -3,8 +3,14 @@ name = "rust_vst"
 version = "0.1.0"
 edition = "2024"
 
+[lib]
+crate-type = ["cdylib"]
+
 [dependencies]
-nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git" }
+nih_plug = { git = "https://github.com/robbert-vdh/nih-plug.git", version = "0.0.0" }
 nih_plug_egui = { git = "https://github.com/robbert-vdh/nih-plug.git" }
 fundsp = "0.23"
 cpal = "0.18.2"
+
+[lib]
+crate-type = ["cdylib", "lib"]
