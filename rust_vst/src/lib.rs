@@ -105,6 +105,7 @@ impl Plugin for RustVstSynth {
     type SysExMessage = ();
     type BackgroundTask = ();
 
+  //ross
     fn params(&self) -> Arc<dyn Params> {
         self.params.clone()
     }
