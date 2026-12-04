@@ -1,0 +1,1 @@
+{"rustc":1625334936438085654,"features":"","declared_features":"","target":0,"profile":0,"path":0,"deps":[[9135239432287105696,"build_script_build",false,6704412313109713213]],"local":[{"RerunIfEnvChanged":{"var":"RTSAN_ENABLE","val":null}}],"rustflags":[],"config":0,"compile_kind":0}
