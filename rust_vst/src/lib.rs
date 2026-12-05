@@ -1,12 +1,46 @@
+mod oscillator;
+
 use nih_plug::prelude::*;
-use std::f32::consts::TAU;
+use oscillator::Wavetable;
 use std::sync::Arc;
 
 const VOLUME: f32 = 0.15;
 const FADE_MS: f32 = 5.0;
+const VOICES: usize = 8;
+
+//frames go from 0.00 to 1.00
+const TABLE_POSITION: f32 = 0.0;
 
 #[derive(Params)]
 struct SynthParams {}
+struct Voice{
+    active_note: Option<ActiveNote>,
+    phase:f32,
+    frequency:f32,
+    gain: Smoother<f32>,
+    age: u32,
+}
+
+impl Voice{
+    fn new()->Self{
+        Self{
+            active_note: None,
+            phase: 0.0,
+            frequency: 0.0,
+            gain: Smoother::new(SmoothingStyle::Linear(FADE_MS)),
+            age: 0,
+        }
+    }
+    fn next_sample(&mut self, sample_rate: f32, wavetable: &Wavetable) -> f32 {
+        
+        let wave = wavetable.sample(self.phase, TABLE_POSITION);
+        let sample = wave * self.gain.next();
+        self.phase += self.frequency / sample_rate;
+        self.phase = self.phase.fract();
+        sample
+    }
+}
+
 
 struct ActiveNote {
     channel: u8,
@@ -17,26 +51,29 @@ struct ActiveNote {
 struct RustVstSynth {
     params: Arc<SynthParams>,
     sample_rate: f32,
-    phase: f32,
-    frequency: f32,
-    active_note: Option<ActiveNote>,
-    gain: Smoother<f32>,
+    voices: Vec<Voice>,
+    note_counter: u64,
+    wavetable: Wavetable,
 }
 
 impl Default for RustVstSynth {
     fn default() -> Self {
+        // let wavetable = Wavetable::from_image(include_bytes!("../waveform.png"), 1);//waveform image at ccompile time
+        let wavetable = Wavetable::from_fn(1024, oscillator::sine);//scine oscillator wavetable
         Self {
             params: Arc::new(SynthParams {}),
             sample_rate: 44_100.0,
-            phase: 0.0,
-            frequency: 0.0,
-            active_note: None,
-            gain: Smoother::new(SmoothingStyle::Linear(FADE_MS)),
+            voices: (0..VOICES).map(|_| Voice::new()).collect(),
+            note_counter: 0,
+            wavetable,
         }
     }
 }
 
 impl RustVstSynth {
+    fn pick_voice(&self)->usize{//pick afree voice, release old
+        self.voices.iter().enumerate().min_by_key(|(_,voice)|(voice.active_note.is_some(),voice.age)).map(|(index,_)|index).unwrap()
+    }
     fn handle_note(&mut self, event: PluginNoteEvent<Self>) {
         match event {
             NoteEvent::NoteOn {
@@ -46,13 +83,14 @@ impl RustVstSynth {
                 velocity,
                 ..
             } if velocity > 0.0 => {
-                self.active_note = Some(ActiveNote {
-                    channel,
-                    pitch: note,
-                    voice_id,
+                let voice_index = self.pick_voice();
+                let voice = &mut self.voices[voice_index];
+                voice.active_note = Some(ActiveNote {channel,pitch: note,voice_id,
                 });
-                self.frequency = util::midi_note_to_freq(note);
-                self.gain.set_target(self.sample_rate, VOLUME * velocity);
+                voice.frequency = util::midi_note_to_freq(note);
+                voice.gain.set_target(self.sample_rate, velocity * VOLUME);
+                voice.age = self.note_counter as u32;
+                self.note_counter += 1;
             }
             NoteEvent::NoteOff {
                 channel,
@@ -66,26 +104,30 @@ impl RustVstSynth {
                 voice_id,
                 ..
             } => {
-                if let Some(active) = &self.active_note
+                for voice in &mut self.voices{
+                    if let Some(active) = &voice.active_note
                     && active.channel == channel
                     && active.pitch == note
                     && (voice_id.is_none()
                         || active.voice_id.is_none()
                         || active.voice_id == voice_id)
                 {
-                    self.active_note = None;
-                    self.gain.set_target(self.sample_rate, 0.0);
+                    voice.active_note = None;
+                    voice.gain.set_target(self.sample_rate, 0.0);
                 }
+                }
+                
             }
             _ => (),
         }
     }
 
     fn next_sample(&mut self) -> f32 {
-        let sample = (self.phase * TAU).sin() * self.gain.next();
-        self.phase += self.frequency / self.sample_rate;
-        self.phase = self.phase.fract();
-        sample
+        let mut sample = 0.00;
+        for voice in &mut self.voices {
+            sample += voice.next_sample(self.sample_rate, &self.wavetable);
+        }
+        return sample;
     }
 }
 
@@ -121,10 +163,12 @@ impl Plugin for RustVstSynth {
     }
 
     fn reset(&mut self) {
-        self.phase = 0.0;
-        self.frequency = 0.0;
-        self.active_note = None;
-        self.gain.reset(0.0);
+         for voice in &mut self.voices {
+            voice.phase = 0.0;
+            voice.frequency = 0.0;
+            voice.active_note = None;
+            voice.gain.reset(0.0);
+        }
     }
 
     fn process(
@@ -159,3 +203,5 @@ impl Vst3Plugin for RustVstSynth {
 }
 
 nih_export_vst3!(RustVstSynth);
+
+//cargo nih-plug bundle rust_vst --release
