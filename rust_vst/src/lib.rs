@@ -1,6 +1,8 @@
+mod editor;
 mod oscillator;
 
 use nih_plug::prelude::*;
+use nih_plug_egui::EguiState;
 use oscillator::Wavetable;
 use std::sync::Arc;
 
@@ -12,7 +14,10 @@ const VOICES: usize = 8;
 const TABLE_POSITION: f32 = 0.0;
 
 #[derive(Params)]
-struct SynthParams {}
+struct SynthParams {
+    #[persist = "editor-state"]
+    editor_state: Arc<EguiState>,
+}
 struct Voice{
     active_note: Option<ActiveNote>,
     phase:f32,
@@ -61,7 +66,9 @@ impl Default for RustVstSynth {
         // let wavetable = Wavetable::from_image(include_bytes!("../waveform.png"), 1);//waveform image at ccompile time
         let wavetable = Wavetable::from_fn(1024, oscillator::sine);//scine oscillator wavetable
         Self {
-            params: Arc::new(SynthParams {}),
+            params: Arc::new(SynthParams {
+                editor_state: EguiState::from_size(640, 450),
+            }),
             sample_rate: 44_100.0,
             voices: (0..VOICES).map(|_| Voice::new()).collect(),
             note_counter: 0,
@@ -150,6 +157,10 @@ impl Plugin for RustVstSynth {
   //ross
     fn params(&self) -> Arc<dyn Params> {
         self.params.clone()
+    }
+
+    fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
+        editor::create_editor(self.params.editor_state.clone())
     }
 
     fn initialize(
