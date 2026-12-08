@@ -9,6 +9,7 @@ const FRAME_COLORS: [egui::Color32; 2] = [
     egui::Color32::from_rgb(249, 183, 115),
 ];
 
+// One cycle of the waveform, stored as amplitudes from -1 to 1.
 type Waveform = [f32; FRAME_SIZE];
 
 struct WaveformEditor {
@@ -63,6 +64,8 @@ impl WaveformEditor {
 
             ui.add_space(8.0);
             ui.add(egui::Slider::new(&mut self.blend, 0.0..=1.0).text("Blend A → B"));
+            // Mix matching samples from both waveforms for the preview.
+            // A blend of 0 shows waveform A, and a blend of 1 shows waveform B.
             let preview = std::array::from_fn(|index| {
                 let a = self.frames[0][index];
                 let b = self.frames[1][index];
@@ -81,8 +84,10 @@ impl WaveformEditor {
         if drawing || response.clicked() || response.drag_stopped_by(egui::PointerButton::Primary) {
             if let Some(pointer) = response.interact_pointer_pos() {
                 let rect = response.rect;
+                // Scale the mouse coordinates to 0 through 1 and clamp them to the canvas.
                 let x = ((pointer.x - rect.left()) / rect.width()).clamp(0.0, 1.0);
                 let y = ((pointer.y - rect.top()) / rect.height()).clamp(0.0, 1.0);
+                // X picks the sample index. Flip Y so the top is +1 and the bottom is -1.
                 let index = (x * (FRAME_SIZE - 1) as f32).round() as usize;
                 let amplitude = 1.0 - 2.0 * y;
                 let previous = self.previous_point.unwrap_or((index, amplitude));
@@ -95,6 +100,7 @@ impl WaveformEditor {
             }
         }
         if !drawing {
+            // Forget the last point so the next stroke starts on its own.
             self.previous_point = None;
         }
     }
@@ -119,6 +125,7 @@ fn draw_segment(frame: &mut Waveform, start: (usize, f32), end: (usize, f32)) {
         return;
     }
 
+    // A fast drag can skip sample positions. Fill the gap with a straight line.
     let first = start_index.min(end_index);
     let last = start_index.max(end_index);
     let distance = end_index as f32 - start_index as f32;
