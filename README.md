@@ -10,7 +10,7 @@ See [RUN.md](RUN.md) to build the macOS VST3 instrument or run the sine-wave WAV
 | --- | --- |
 | Ross Kimme | rkimme2 |
 | Alan | alanzz2 |
-return *this; 
+
 ## Project Introduction
   The project will be a VST Synthesizer programmed in rust. Features planned to be included are Midi functionality, LFO controls and effects, Customizable wavetables where you draw 2+ shapes and the synthesizer interpolates between them. The final goal is to create a customizable synth with a working gui.
 ### Project Description
