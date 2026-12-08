@@ -63,7 +63,7 @@ struct RustVstSynth {
 
 impl Default for RustVstSynth {
     fn default() -> Self {
-        // let wavetable = Wavetable::from_image(include_bytes!("../waveform.png"), 1);//waveform image at ccompile time
+        //waveform image at ccompile time, need to pick/draw the image
         let wavetable = Wavetable::from_fn(1024, oscillator::sine);//scine oscillator wavetable
         Self {
             params: Arc::new(SynthParams {
