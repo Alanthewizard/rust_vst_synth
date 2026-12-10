@@ -59,6 +59,11 @@ impl Wavetable {
         //I is the phase here basically, sample at each step then collect it into the vector
         Self { frames: vec![table] }
     }
+
+    pub fn set_first_frame(&mut self, samples: &[f32]) {
+        self.frames[0].copy_from_slice(samples);
+    }
+
         //from image idk if it works
         //slice into strips, detect the line, convert into ph
     // pub fn from_image(bytes: &[u8], frame_count: u32) -> Self {

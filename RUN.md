@@ -20,13 +20,13 @@ ditto target/bundled/RustVstSynth.vst3 "$HOME/Library/Audio/Plug-Ins/VST3/RustVs
 
 Open a DAW with VST3 support and rescan its plugins if needed. Add **Rust VST Synth**
 to an instrument track and play or draw A4 (MIDI note 69). You should hear a 440 Hz
-sine wave while the note is held. Release the note to return to silence. Try A3
-to hear a lower pitch. The synth plays one note at a time, and a new note takes
-over from the current one.
+sine wave while the note is held. Open the editor, draw on Waveform A, or move
+the Blend slider toward Waveform B to hear the sound change. Release the note
+to return to silence.
 
 The plugin lives in `src/lib.rs`. The DAW gives `process()` a block of audio
 samples to fill. MIDI events change the pitch or volume, and the oscillator
-remembers where it is in the sine wave between blocks. A short volume fade at
+remembers where it is in the waveform between blocks. A short volume fade at
 the start and end of a note helps prevent clicks.
 
 ## Run the sine-wave WAV example

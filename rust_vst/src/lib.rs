@@ -4,14 +4,11 @@ mod oscillator;
 use nih_plug::prelude::*;
 use nih_plug_egui::EguiState;
 use oscillator::Wavetable;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 const VOLUME: f32 = 0.15;
 const FADE_MS: f32 = 5.0;
 const VOICES: usize = 8;
-
-//frames go from 0.00 to 1.00
-const TABLE_POSITION: f32 = 0.0;
 
 #[derive(Params)]
 struct SynthParams {
@@ -38,7 +35,7 @@ impl Voice{
     }
     fn next_sample(&mut self, sample_rate: f32, wavetable: &Wavetable) -> f32 {
         
-        let wave = wavetable.sample(self.phase, TABLE_POSITION);
+        let wave = wavetable.sample(self.phase, 0.0);
         let sample = wave * self.gain.next();
         self.phase += self.frequency / sample_rate;
         self.phase = self.phase.fract();
@@ -59,12 +56,12 @@ struct RustVstSynth {
     voices: Vec<Voice>,
     note_counter: u64,
     wavetable: Wavetable,
+    playback_waveform: Arc<Mutex<editor::Waveform>>,
 }
 
 impl Default for RustVstSynth {
     fn default() -> Self {
-        //waveform image at ccompile time, need to pick/draw the image
-        let wavetable = Wavetable::from_fn(1024, oscillator::sine);//scine oscillator wavetable
+        let wavetable = Wavetable::from_fn(editor::FRAME_SIZE, oscillator::sine);
         Self {
             params: Arc::new(SynthParams {
                 editor_state: EguiState::from_size(640, 450),
@@ -73,6 +70,7 @@ impl Default for RustVstSynth {
             voices: (0..VOICES).map(|_| Voice::new()).collect(),
             note_counter: 0,
             wavetable,
+            playback_waveform: Arc::new(Mutex::new(editor::default_frame(0))),
         }
     }
 }
@@ -160,7 +158,10 @@ impl Plugin for RustVstSynth {
     }
 
     fn editor(&mut self, _async_executor: AsyncExecutor<Self>) -> Option<Box<dyn Editor>> {
-        editor::create_editor(self.params.editor_state.clone())
+        editor::create_editor(
+            self.params.editor_state.clone(),
+            self.playback_waveform.clone(),
+        )
     }
 
     fn initialize(
@@ -188,6 +189,11 @@ impl Plugin for RustVstSynth {
         _aux: &mut AuxiliaryBuffers,
         context: &mut impl ProcessContext<Self>,
     ) -> ProcessStatus {
+        // Keep playing the last waveform if the GUI is updating it.
+        if let Ok(waveform) = self.playback_waveform.try_lock() {
+            self.wavetable.set_first_frame(waveform.as_slice());
+        }
+
         let mut next_event = context.next_event();
         for (index, channels) in buffer.iter_samples().enumerate() {
             while let Some(event) = next_event {

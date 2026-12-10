@@ -1,16 +1,16 @@
 use crate::oscillator;
 use nih_plug::prelude::Editor;
 use nih_plug_egui::{EguiState, create_egui_editor, egui};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
-const FRAME_SIZE: usize = 1024;
+pub(super) const FRAME_SIZE: usize = 1024;
 const FRAME_COLORS: [egui::Color32; 2] = [
     egui::Color32::from_rgb(112, 223, 211),
     egui::Color32::from_rgb(249, 183, 115),
 ];
 
 // One cycle of the waveform, stored as amplitudes from -1 to 1.
-type Waveform = [f32; FRAME_SIZE];
+pub(super) type Waveform = [f32; FRAME_SIZE];
 
 struct WaveformEditor {
     frames: [Waveform; 2],
@@ -19,7 +19,10 @@ struct WaveformEditor {
     previous_point: Option<(usize, f32)>,
 }
 
-pub(super) fn create_editor(state: Arc<EguiState>) -> Option<Box<dyn Editor>> {
+pub(super) fn create_editor(
+    state: Arc<EguiState>,
+    playback_waveform: Arc<Mutex<Waveform>>,
+) -> Option<Box<dyn Editor>> {
     let editor = WaveformEditor {
         frames: [default_frame(0), default_frame(1)],
         selected: 0,
@@ -30,12 +33,12 @@ pub(super) fn create_editor(state: Arc<EguiState>) -> Option<Box<dyn Editor>> {
         state,
         editor,
         |ctx, _| ctx.set_visuals(egui::Visuals::dark()),
-        |ctx, _, editor| editor.show(ctx),
+        move |ctx, _, editor| editor.show(ctx, &playback_waveform),
     )
 }
 
 impl WaveformEditor {
-    fn show(&mut self, ctx: &egui::Context) {
+    fn show(&mut self, ctx: &egui::Context, playback_waveform: &Mutex<Waveform>) {
         egui::CentralPanel::default().show(ctx, |ui| {
             ui.heading("Wavetable Editor");
             ui.label("Drag left or right to draw one cycle of a waveform.");
@@ -71,10 +74,11 @@ impl WaveformEditor {
                 let b = self.frames[1][index];
                 a + (b - a) * self.blend
             });
+            // The oscillator plays the same waveform shown in the preview.
+            *playback_waveform.lock().unwrap() = preview;
             let (response, painter) =
                 ui.allocate_painter(egui::vec2(ui.available_width(), 85.0), egui::Sense::hover());
             draw_waveform(&painter, response.rect, &preview, egui::Color32::LIGHT_BLUE);
-            ui.label("Visual preview. MIDI playback still uses the default sine wave.");
         });
     }
 
@@ -106,7 +110,7 @@ impl WaveformEditor {
     }
 }
 
-fn default_frame(index: usize) -> Waveform {
+pub(super) fn default_frame(index: usize) -> Waveform {
     std::array::from_fn(|sample| {
         let phase = sample as f32 / FRAME_SIZE as f32;
         if index == 0 {
